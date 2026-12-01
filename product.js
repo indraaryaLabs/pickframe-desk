@@ -106,6 +106,11 @@ const deskContent = (() => {
     const confirm = price ? `Boleh konfirmasi pesanan ${order} dan kirim email akun PickFrame?` : `Boleh kirim email akun PickFrame dan ${order}?`;
     return `${confirm}\n\nPembayaran sementara lewat transfer Mandiri. Tunggu konfirmasi total dan detail rekening resmi dari saya di chat ini. Setelah transfer, kirim nominal, waktu, dan nomor referensi bila ada. Saya kirim satu kode aktivasi setelah dana terlihat masuk.`;
   };
+  const transferDetails = () => [
+    'Silakan transfer sesuai nominal yang sudah kita sepakati di chat ini.',
+    '*Bank Mandiri*\n*Nomor rekening* 1620004549881\n*Nama penerima* INDRA ARYA SELAMET P',
+    'Sebelum transfer, cocokkan nama penerima di aplikasi bank. Setelah transfer, kirim email akun PickFrame, nominal, waktu transfer, dan nomor referensi jika ada. Saya kirim kode langganan atau kuota sesuai pesanan setelah dana masuk.',
+  ].join('\n\n');
   const pending = () => 'Boleh kirim email akun PickFrame, nominal, tanggal dan jam transfer, serta nomor referensi kalau ada? Saya cocokkan dengan mutasi Mandiri. Sambil menunggu konfirmasi, jangan transfer lagi, ya.';
   const failedPayment = () => 'Cek status transfer di aplikasi bank, Kak. Kalau saldo sudah terpotong, tahan dulu pembayaran ulang. Kirim nominal, tanggal dan jam, serta nomor referensi jika ada supaya bisa saya cocokkan dengan mutasi.';
   const confirmed = () => 'Dananya sudah masuk, Kak. Saya siapkan kode sesuai pesanan dan kirim lewat chat ini. Paket atau kuota berlaku sesuai jenis kode setelah Kakak menebusnya.';
@@ -154,6 +159,7 @@ const deskContent = (() => {
     ] },
     billing: { title: 'Pembayaran dan aktivasi', description: 'Siapkan balasan untuk transfer Mandiri, konfirmasi, atau penebusan kode.', items: [
       choice('Cara bayar atau perpanjang', 'Konfirmasi pesanan sebelum kirim rekening', () => pay(), 'purchase', { icon: 'card' }),
+      choice('Kirim detail rekening Mandiri', 'Setelah pesanan dan nominal disepakati', transferDetails, 'paymentCheck', { icon: 'card' }),
       choice('Masih aktif dan ingin memperpanjang', 'Jelaskan penambahan masa aktif untuk paket yang sama', renewal, 'purchase', { icon: 'clock' }),
       choice('Sudah bayar, belum aktif', 'Minta detail untuk memeriksa status', pending, 'paymentCheck', { icon: 'clock' }),
       choice('Pembayaran gagal', 'Periksa status sebelum mencoba lagi', failedPayment, 'paymentCheck', { icon: 'alert' }),
@@ -195,6 +201,7 @@ const deskContent = (() => {
       choice('Opsi tambah kuota tidak tampil', 'Bantu pesan via WhatsApp atau cari tempat menebus kode', () => 'Untuk sementara, pesan kuota lewat WhatsApp ini. Kalau kodenya sudah diterima, masuk sebagai pemilik studio, buka Paket Anda, masukkan kode, lalu pilih Aktifkan. Setelah berhasil, cek sisa kuota di menu yang sama.', 'support'),
     ] },
     paymentCheck: { title: 'Tindak lanjut pembayaran', items: [
+      choice('Kirim detail rekening Mandiri', 'Setelah pesanan dan nominal disepakati', transferDetails, 'paymentCheck', { icon: 'card' }),
       choice('Status masih menunggu', 'Minta detail transaksi', pending, 'support'),
       choice('Dana masuk di mutasi Mandiri', 'Konfirmasi dan siapkan kode yang sesuai', confirmed, 'activation'),
       choice('Pembayaran gagal', 'Cek status dan saldo terlebih dahulu', failedPayment),
@@ -257,6 +264,7 @@ const deskContent = (() => {
     template('Langganan', 'Kuota tambahan belum masuk', 'Cara cek sisa kuota dan status pembayaran', quotaStatus, 'clock'),
     template('Langganan', 'Masa aktif habis', 'Perpanjangan dan akses data lama', expired, 'clock'),
     template('Pembayaran', 'Cara transfer Mandiri', 'Konfirmasi pesanan dan total sebelum mengirim rekening', () => pay(), 'card'),
+    template('Pembayaran', 'Detail rekening Mandiri', 'Nomor rekening dan nama penerima untuk pesanan yang sudah dikonfirmasi', transferDetails, 'card'),
     template('Pembayaran', 'Cek transfer Mandiri', 'Minta nominal, waktu, dan referensi transfer', pending, 'clock'),
     template('Pembayaran', 'Transfer sudah masuk', 'Konfirmasi setelah dana terlihat di mutasi', confirmed, 'check'),
     template('Pembayaran', 'Pembayaran gagal', 'Cek transaksi sebelum bayar lagi', failedPayment, 'alert'),
