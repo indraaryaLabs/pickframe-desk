@@ -8,7 +8,6 @@ const product = (() => {
     guide: base + '/guide',
     select: 'https://select-pickframe.satuarah.click/',
     quota: base + '/dashboard?langganan=perpanjang',
-    whatsapp: 'https://wa.me/6281240266543',
   };
   const plans = {
     Free: {
@@ -70,7 +69,7 @@ const product = (() => {
 const deskContent = (() => {
   const { links, plans, durations, number, rupiah, quota, agencySeats, trialDays, refundDays, legacy, priceLine, seatsLabel } = product;
   const periodNote = 'Paket 12 bulan aktif selama 12 bulan dengan harga setara 10 kali harga bulanan. Perpanjangan dilakukan manual.';
-  const trial = () => `Masuk sebagai pemilik studio, buka *Paket Anda*, lalu pilih *Mulai uji coba ${trialDays} hari* jika tombolnya tersedia. Masa coba dimulai saat tombol ditekan dan mencakup fitur serta kuota Pro. Uji coba hanya sekali per studio, tanpa kartu. Setelah habis, akun kembali ke Free tanpa tagihan otomatis. Data dan tautan klien yang sudah dibuat tetap tersedia.\n\n${links.workspace}`;
+  const trial = () => `Dari akun pemilik studio, buka *Paket Anda → Mulai uji coba ${trialDays} hari* jika tersedia. Trial Pro berlaku sekali per studio. Setelah habis, akun kembali ke Free tanpa tagihan otomatis.\n${links.workspace}`;
   const planBlock = (name) => {
     const { description, limits, prices, features } = plans[name];
     const [projects, galleries, documents, photos, seats] = limits;
@@ -91,42 +90,58 @@ const deskContent = (() => {
     '*Katalog paket PickFrame*\nHarga di bawah adalah total untuk durasi yang dipilih. Jatah proyek, galeri, dan dokumen dihitung per bulan, termasuk pada paket 3 dan 12 bulan.',
     ...Object.keys(plans).map(planBlock),
     `*Uji coba dan kuota tambahan*\nCoba Pro ${trialDays} hari, sekali per studio yang memenuhi syarat. Setelah trial, akun kembali ke Free tanpa tagihan otomatis. Semua paket bisa menambah kuota +10 proyek (${rupiah(quota.packages[10])}) atau +30 proyek (${rupiah(quota.packages[30])}). Kuota tambahan berlaku ${quota.days} hari sejak kode ditebus.`,
-    `*Cara pesan*\n${periodNote} Pelanggan lama bisa punya harga berbeda untuk perpanjangan paket yang sama. Untuk pembayaran sementara, balas dengan paket, durasi, dan email akun PickFrame. Saya konfirmasi total dan kirim rekening Mandiri lewat WhatsApp ini. Kode aktivasi dikirim setelah dana masuk.\n\nHalaman harga resmi\n${links.pricing}`,
+    `*Cara pesan*\n${periodNote} Pelanggan lama bisa punya harga berbeda untuk perpanjangan paket yang sama. Balas dengan paket dan durasi yang Kakak mau. Saya kirim total dan rekening Mandiri dalam satu pesan.\n\n${links.pricing}`,
   ].join('\n\n');
-  const recommend = () => 'Biasanya ada berapa proyek dalam sebulan, berapa foto dalam satu galeri, dan berapa orang yang perlu akses termasuk pemilik, Kak? Dari situ saya bisa bantu pilih paket.';
+  const shortCatalog = () => [
+    '*Paket PickFrame*',
+    ...Object.entries(plans).map(([name, plan]) => {
+      const [projects, , , photos, seats] = plan.limits;
+      return `*${name}* · ${number(projects)} proyek/bulan, ${number(photos)} foto/galeri, ${seats} orang\n${plan.prices ? priceLine(plan.prices) : 'Gratis'}`;
+    }),
+    `Harga di atas adalah total tiap durasi. Balas paket dan durasi yang Kakak mau, ya.\n${links.pricing}`,
+  ].join('\n\n');
+  const recommend = () => 'Biasanya berapa proyek per bulan, foto per galeri, dan orang yang perlu akses termasuk pemilik, Kak?';
   const planDetails = (name) => {
     const next = name === 'Free'
       ? `Silakan daftar atau masuk dari tautan ini. Jika tersedia, Kakak juga bisa mencoba Pro ${trialDays} hari dari menu Paket Anda.\n\n${links.workspace}`
-      : `${periodNote} Kalau sudah pilih durasi, kirim email akun dan durasinya. Saya cek total lalu kirim detail transfer Mandiri lewat chat ini.`;
+      : `${periodNote} Balas durasi yang Kakak mau, nanti saya kirim detail transfernya.`;
     return `${planBlock(name)}\n\n${next}`;
   };
-  const pay = (name, months) => {
-    const price = Object.hasOwn(plans, name) ? plans[name].prices?.[months] : null;
-    const order = price ? `${name} ${months} bulan, harga standar ${rupiah(price)} untuk seluruh durasi` : name ? `durasi yang diinginkan untuk ${name}` : 'paket dan durasi yang diinginkan';
-    const confirm = price ? `Boleh konfirmasi pesanan ${order} dan kirim email akun PickFrame?` : `Boleh kirim email akun PickFrame dan ${order}?`;
-    return `${confirm}\n\nPembayaran sementara lewat transfer Mandiri. Tunggu konfirmasi total dan detail rekening resmi dari saya di chat ini. Setelah transfer, kirim nominal, waktu, dan nomor referensi bila ada. Saya kirim satu kode aktivasi setelah dana terlihat masuk.`;
-  };
-  const transferDetails = () => [
-    'Silakan transfer sesuai nominal yang sudah kita sepakati di chat ini.',
+  const transferReply = (order, detail) => [
+    order,
+    detail,
     '*Bank Mandiri*\n*Nomor rekening* 1620004549881\n*Nama penerima* INDRA ARYA SELAMET P',
-    'Sebelum transfer, cocokkan nama penerima di aplikasi bank. Setelah transfer, kirim email akun PickFrame, nominal, waktu transfer, dan nomor referensi jika ada. Saya kirim kode langganan atau kuota sesuai pesanan setelah dana masuk.',
-  ].join('\n\n');
-  const pending = () => 'Boleh kirim email akun PickFrame, nominal, tanggal dan jam transfer, serta nomor referensi kalau ada? Saya cocokkan dengan mutasi Mandiri. Sambil menunggu konfirmasi, jangan transfer lagi, ya.';
-  const failedPayment = () => 'Cek status transfer di aplikasi bank, Kak. Kalau saldo sudah terpotong, tahan dulu pembayaran ulang. Kirim nominal, tanggal dan jam, serta nomor referensi jika ada supaya bisa saya cocokkan dengan mutasi.';
-  const confirmed = () => 'Dananya sudah masuk, Kak. Saya siapkan kode sesuai pesanan dan kirim lewat chat ini. Paket atau kuota berlaku sesuai jenis kode setelah Kakak menebusnya.';
-  const activation = () => `Pastikan sudah masuk sebagai pemilik studio tujuan. Buka *Paket Anda* dari penanda paket di kanan atas atau lewat tautan di bawah. Masukkan kode yang kami kirim, lalu tekan *Aktifkan*. Satu kode hanya bisa dipakai sekali. Cek nama paket dan tanggal berakhir, atau sisa kuota jika yang dibeli adalah tambahan kuota. Kalau muncul pesan gagal, kirim tulisan pesannya saja.\n\n${links.quota}`;
+    'Cocokkan nama penerima sebelum transfer. Setelah bayar, balas dengan email akun PickFrame dan bukti transfer atau nomor referensinya. Kode dikirim setelah dana masuk.',
+  ].filter(Boolean).join('\n\n');
+  const planPayment = (name, months) => {
+    const price = Object.hasOwn(plans, name) ? plans[name].prices?.[months] : null;
+    return price ? transferReply(`*PickFrame ${name} · ${months} bulan*\n*Total transfer* ${rupiah(price)}`) : '';
+  };
+  const paymentInfo = () => 'Paket dan durasi mana yang Kakak pilih? Saya kirim total dan rekening Mandiri dalam satu pesan.';
+  const transferDetails = () => transferReply('Silakan transfer sesuai nominal yang sudah kita sepakati di chat ini.');
+  const pending = () => 'Kalau belum dikirim, balas dengan email akun dan bukti atau referensi transfernya, Kak. Saya cek mutasi Mandiri. Sambil menunggu, jangan transfer ulang.';
+  const failedPayment = () => 'Kalau saldo terpotong, jangan transfer ulang dulu, Kak. Kirim email akun dan bukti atau referensi transfer supaya saya bisa cek.';
+  const confirmed = () => 'Dananya sudah masuk, Kak. Saya kirim kode langganan atau kuota setelah kodenya siap.';
+  const activation = () => `Masuk sebagai pemilik studio tujuan, buka *Paket Anda*, masukkan kode, lalu tekan *Aktifkan*. Kode hanya bisa dipakai sekali.\n${links.quota}`;
+  const activationPlaceholder = '[TEMPEL KODE]';
+  const activationDraft = () => `Pembayaran sudah masuk, Kak.\n\n*Kode PickFrame* ${activationPlaceholder}\n\n${activation()}`;
   const legacyText = () => `Jika Kakak sudah berlangganan sebelum ${legacy.eligibleBefore}, harga dan batas lama bisa berlaku untuk perpanjangan paket yang sama sampai ${legacy.until}. Paket harus masih aktif atau berakhir kurang dari ${legacy.maxExpiredDays} hari yang lalu. Kirim email akun, paket lama, dan durasi yang diinginkan. Saya cek kelayakan dan totalnya sebelum transfer.\n\n${links.pricing}`;
   const renewal = () => 'Untuk perpanjangan paket yang sama saat masih aktif, masa baru ditambahkan setelah tanggal berakhir sekarang. Jika paket sudah habis, masa baru dimulai saat kode ditebus. Boleh kirim email akun, nama paket, dan durasi yang ingin ditambah? Saya cek status serta total sebelum transfer.';
   const extraSeats = () => `Paket Agensi standar mencakup ${seatsLabel(plans.Agensi.limits[4])}. Kapasitas bisa ditambah sampai ${agencySeats.max} orang. Harga per anggota tambahan · ${priceLine(agencySeats.prices)}.\n\nKalau mau tambah anggota, kirim email pemilik studio, jumlah orang yang ingin ditambahkan, dan durasinya. Saya cek total serta cara aktivasi kursi sebelum transfer, ya.`;
-  const quotaText = () => `Kalau lagi banyak sesi, kuota bisa ditambah di semua paket, termasuk Free.\n\n${Object.keys(quota.packages).map((size) => `• +${size} proyek, +${size} galeri, dan +${number(size * quota.documents)} dokumen · ${rupiah(quota.packages[size])}`).join('\n')}\n\nBayar sekali. Kuota berlaku ${quota.days} hari sejak kode ditebus dan dipakai setelah jatah bulanan untuk masing-masing jenis habis. Kirim jumlah kuota yang diinginkan dan email akun studio lewat WhatsApp ini. Saya kirim rekening Mandiri setelah total dikonfirmasi, lalu kirim kode kuota setelah dana masuk.`;
-  const quotaOrder = (size) => `Untuk +${size} proyek, totalnya ${rupiah(quota.packages[size])}. Kuotanya juga mencakup ${size} galeri dan ${number(size * quota.documents)} dokumen. Berlaku ${quota.days} hari sejak kode ditebus. Boleh kirim email akun studio? Saya kirim tujuan transfer Mandiri di chat ini, lalu kirim kode kuota setelah dana masuk.`;
-  const quotaStatus = () => 'Kalau kode kuota sudah ditebus, buka Paket Anda dan cek sisa kuota serta tanggal berlakunya. Kalau kode belum diterima setelah transfer, kirim nominal, waktu, dan nomor referensi supaya saya cek. Kalau kode ditolak, kirim pesan kesalahan yang muncul dengan bagian kode ditutup.';
-  const quotaUsage = () => 'Jatah proyek, galeri, dan dokumen dihitung terpisah tiap bulan. Menyimpan sesi memakai 1 proyek. Menghubungkan Drive ke proyek itu memakai 1 galeri. Jika membuat galeri tanpa sesi, PickFrame membuat proyek sekaligus dan memakai 1 proyek serta 1 galeri. Menghapus proyek atau galeri tidak mengembalikan jatah.';
-  const refund = () => `Untuk pembelian paket berbayar pertama, pengajuan refund bisa dikirim dalam ${refundDays} hari kalender sejak aktivasi. Boleh kirim email akun, paket, tanggal aktivasi, dan referensi pembayaran? Saya cek kelayakannya dulu. Jika refund disetujui, akses berbayar berakhir dan data tetap bisa dilihat atau diekspor.`;
+  const quotaSummary = (size) => `+${size} proyek, +${size} galeri, +${number(size * quota.documents)} dokumen`;
+  const quotaTerm = `Berlaku ${quota.days} hari sejak kode ditebus, dipakai setelah jatah bulanan terkait habis.`;
+  const quotaText = () => `*Kuota tambahan PickFrame*\n${Object.keys(quota.packages).map((size) => `• ${quotaSummary(size)} · ${rupiah(quota.packages[size])}`).join('\n')}\n\nBayar sekali, tersedia juga untuk Free. ${quotaTerm} Balas +10 atau +30, ya.`;
+  const quotaPayment = (size) => Object.hasOwn(quota.packages, size) ? transferReply(
+    `*Kuota PickFrame +${size}*\n${quotaSummary(size)}.\n*Total transfer* ${rupiah(quota.packages[size])}`,
+    quotaTerm,
+  ) : '';
+  const quotaStatus = () => 'Setelah kode ditebus, cek sisa kuota di Paket Anda. Kalau belum menerima kode, kirim bukti atau referensi transfer. Kalau kode ditolak, kirim pesan kesalahannya tanpa menyertakan kode.';
+  const quotaUsage = () => 'Jatah bulanan dihitung terpisah. Sesi memakai 1 proyek, dan menyambungkan Drive memakai 1 galeri. Galeri tanpa sesi memakai keduanya. Menghapus proyek atau galeri tidak mengembalikan jatah.';
+  const refund = () => `Refund pembelian paket berbayar pertama bisa diajukan dalam ${refundDays} hari kalender sejak aktivasi. Kirim email akun, paket, tanggal aktivasi, dan referensi transfer agar saya bisa cek kelayakannya. Jika disetujui, akses berbayar berakhir dan data tetap bisa diekspor.`;
   const upgrade = () => 'Kalau berganti paket saat paket lama masih aktif, PickFrame mengonversi sisa masa aktif berdasarkan harga bulanan paket lama dan paket tujuan. Durasi baru ditambahkan setelah hasil konversi. Kirim email akun, paket aktif, paket tujuan, dan durasi yang diinginkan, ya. Saya bantu cek perkiraan masa aktif dan totalnya sebelum transfer.';
   const expired = () => `Saat langganan habis, akun kembali ke Free tanpa perpanjangan otomatis. Data dan tautan klien yang sudah dibuat tetap tersedia sesuai masa aktif galerinya. Proyek, galeri, dan invoice baru mengikuti jatah Free. Untuk perpanjangan sementara via Mandiri, balas dengan paket, durasi, dan email akun. Saya konfirmasi total sebelum transfer.\n\n${links.pricing}`;
-  const selectIntro = () => `Buka proyek yang sudah menerima pilihan klien, lalu klik *Buka di Select*. Kalau daftar namanya belum terbawa, tempel nama file pilihan secara manual. Pilih folder sumber di perangkat yang berisi RAW, JPG, atau XMP, lalu periksa hasil pencocokan. File diproses di perangkat. Select tersedia selama uji coba Pro aktif atau dengan paket berbayar.\n\n${links.workspace}`;
-  const selectAccess = () => `Masuk ke PickFrame dan cek apakah trial Pro atau paket berbayar masih aktif. Buka proyek yang sudah menerima pilihan klien, lalu klik *Buka di Select*. Jika tab tidak muncul, cek apakah browser memblokir pop-up PickFrame. Kalau tetap gagal, kirim tulisan pesan yang tampil.\n\n${links.workspace}`;
+  const selectIntro = () => `Dari proyek yang sudah menerima pilihan klien, klik *Buka di Select*. Pilih folder sumber RAW, JPG, atau XMP dan cek hasilnya. Kalau daftar belum terbawa, tempel nama file secara manual.\n${links.workspace}`;
+  const selectAccess = () => `Cek apakah trial Pro atau paket berbayar masih aktif. Dari proyek, klik *Buka di Select*. Kalau tab tidak muncul, izinkan pop-up PickFrame. Jika masih gagal, kirim pesan kesalahannya.\n${links.workspace}`;
   const selectOutput = () => [
     '• *Buat folder hasil* menyalin file yang cocok ke lokasi yang dipilih. Opsi ini tergantung dukungan browser dan cara memilih folder sumber.',
     '• *Unduh sebagai ZIP* membuat arsip salinan file asli. Klik *Ekspor pilihan*, tunggu, lalu klik *Unduh ZIP*. Ekstrak sebelum impor ke Lightroom.',
@@ -136,31 +151,35 @@ const deskContent = (() => {
   const selectMissing = () => 'Cek folder sumber dan nama dasar file. Misalnya IMG_1520.JPG bisa cocok dengan IMG_1520.CR3, tetapi IMG_1520-edit.JPG punya nama dasar berbeda. Kalau muncul “RAW tidak ada” dan Kakak hanya perlu JPG, coba mode *File apa pun*. Kalau hasilnya “Ambigu”, pilih subfolder sesi yang tepat atau pilih file secara langsung.';
   const gallery = () => `Buka proyek dan buat galeri dari link folder Google Drive yang berisi foto. Uji dulu link folder di jendela samaran agar tahu apakah folder bisa dibuka tanpa masuk akun. Untuk folder yang memang boleh dibagikan, set akses sebagai “Siapa saja yang memiliki link”. Setelah foto tampil, bagikan tautan galeri PickFrame ke klien. Klien bisa memilih tanpa akun dan hasilnya masuk ke proyek.\n\n${links.guide}`;
   const galleryDuration = () => 'Galeri yang dibuat di Free terbuka 30 hari. Galeri paket berbayar tidak ditutup otomatis pada hari ke-30. Foto sumber tetap di Google Drive. Kalau akses Drive dicabut atau foto sumber dipindah, cek lagi apakah koleksinya masih tampil lewat tautan galeri.';
-  const evidence = () => 'Boleh kirim bagian yang bermasalah, langkah terakhir, pesan yang muncul, serta perangkat dan browser yang dipakai? Kalau mengirim tangkapan layar, tutup data klien, kata sandi, OTP, dan kode aktivasi.';
+  const evidence = () => 'Kirim langkah terakhir, pesan error, perangkat, dan browser, ya. Jika mengirim tangkapan layar, tutup data klien, kata sandi, OTP, dan kode aktivasi.';
   const invoice = () => 'Untuk tagihan klien studio, buka proyek dan buat invoice DP, pelunasan, atau penuh sesuai tagihannya. Untuk bukti pembayaran klien, pilih kuitansi setelah pembayaran dicatat. Kalau yang dimaksud bukti pembayaran langganan PickFrame, kirim email akun dan referensi transfer agar saya bisa cek transaksinya.';
   const booking = () => `Di workspace, buka pengaturan halaman booking. Siapkan paket jasa yang ingin ditampilkan, cek jadwal dan pengaturan pemesanan, lalu uji tautan sebagai klien sebelum dibagikan. Setelah klien mengirim permintaan, buka workspace untuk meninjau pemesanannya.\n\n${links.guide}`;
-  const supportWait = () => 'Terima kasih, detailnya sudah saya terima. Saya cek dari langkah yang Kakak kirim. Nanti saya kabari di sini setelah ada hasil.';
-  const supportFixed = () => 'Boleh coba lagi dari langkah yang tadi bermasalah, Kak? Kalau masih muncul pesan yang sama, kabari tulisannya supaya saya bisa lanjut cek.';
-  const feedback = () => 'Makasih sudah kasih masukan, Kak. Boleh ceritakan biasanya Kakak sedang mengerjakan apa saat butuh fitur itu? Biar kami bisa lihat bagian mana yang paling membantu kalau diperbaiki.';
+  const supportWait = () => 'Detailnya sudah saya terima, Kak. Saya cek dan kabari hasilnya di sini.';
+  const supportFixed = () => 'Boleh coba ulang langkah yang tadi bermasalah? Kalau masih gagal, kirim pesan yang muncul, ya.';
+  const feedback = () => 'Makasih, Kak. Boleh ceritakan kegiatan yang sedang Kakak kerjakan saat butuh fitur itu?';
   const feedbackClose = () => 'Makasih, sudah saya catat beserta contoh alurnya. Kalau nanti ada perkembangan terkait masukan ini, saya kabari.';
   const followup = () => 'Halo, Kak. Saya mau menanyakan apakah masih ada yang ingin dibahas soal PickFrame? Kalau masih menimbang paket atau mau coba Free dulu, tidak apa-apa.';
   const close = () => 'Sama-sama, Kak. Kalau nanti ada pertanyaan saat pakai PickFrame, tinggal balas chat ini.';
 
   const choice = (label, hint, reply, next = 'done', options = {}) => ({ label, hint, reply, next, ...options });
-  const planChoice = (name) => choice(name, plans[name].description, () => planDetails(name), 'purchase', { plan: name });
+  const planChoice = (name) => choice(name, 'Pilih durasi untuk membuat draf transfer', null, 'purchase', { plan: name });
   const choices = {
     packages: { title: 'Apa yang ditanyakan pelanggan?', items: [
-      choice('Minta daftar paket', 'Rincian harga, jatah, fitur, dan cara pesan', catalog, 'pickPlan', { icon: 'layers' }),
+      choice('Pelanggan sudah pilih paket', 'Buat draf transfer sesuai paket dan durasi', null, 'pickPlan', { icon: 'card' }),
+      choice('Minta daftar paket', 'Ringkasan harga dan kapasitas tiap paket', shortCatalog, 'pickPlan', { icon: 'layers' }),
       choice('Minta rekomendasi', 'Sesuaikan dengan jumlah proyek dan anggota tim', recommend, 'recommend', { icon: 'users' }),
-      choice('Ingin coba gratis', 'Free dan uji coba Pro 7 hari', trial, 'free', { icon: 'clock' }),
-      choice('Butuh kuota tambahan', 'Tambah jatah tanpa pindah paket', quotaText, 'quota', { icon: 'plus' }),
-      choice('Tanya cara hitung jatah', 'Jatah proyek, galeri, dan dokumen dihitung terpisah', quotaUsage, 'quota', { icon: 'help' }),
-      choice('Perpanjang dengan harga lama', 'Cek syarat dan tanggal paket berakhir', legacyText, 'purchase', { icon: 'tag' }),
+      choice('Ingin coba Pro gratis', 'Cara memulai uji coba 7 hari', trial, 'done', { icon: 'clock' }),
+      choice('Butuh kuota tambahan', 'Pilih +10 atau +30 dan buat draf transfer', null, 'quota', { icon: 'plus' }),
+      choice('Tanya cara hitung jatah', 'Jatah proyek, galeri, dan dokumen dihitung terpisah', quotaUsage, 'done', { icon: 'help' }),
+      choice('Perpanjang dengan harga lama', 'Cek syarat dan tanggal paket berakhir', legacyText, 'specialPayment', { icon: 'tag' }),
     ] },
     billing: { title: 'Pembayaran dan aktivasi', description: 'Siapkan balasan untuk transfer Mandiri, konfirmasi, atau penebusan kode.', items: [
-      choice('Cara bayar atau perpanjang', 'Konfirmasi pesanan sebelum kirim rekening', () => pay(), 'purchase', { icon: 'card' }),
+      choice('Buat draf pembayaran paket', 'Pilih paket dan durasi untuk menyiapkan satu pesan', null, 'pickPlan', { icon: 'card' }),
+      choice('Buat draf pembayaran kuota', 'Pilih +10 atau +30', null, 'quota', { icon: 'plus' }),
+      choice('Dana masuk, kode sudah siap', 'Masukkan kode dan salin panduan aktivasi sekaligus', activationDraft, 'activation', { icon: 'key' }),
+      choice('Paket atau durasi belum dipilih', 'Tanyakan keduanya dalam satu pesan', paymentInfo, 'pickPlan', { icon: 'chat' }),
       choice('Kirim detail rekening Mandiri', 'Setelah pesanan dan nominal disepakati', transferDetails, 'paymentCheck', { icon: 'card' }),
-      choice('Masih aktif dan ingin memperpanjang', 'Jelaskan penambahan masa aktif untuk paket yang sama', renewal, 'purchase', { icon: 'clock' }),
+      choice('Harga lama atau perpanjangan khusus', 'Periksa akun dan nominal sebelum transfer', legacyText, 'specialPayment', { icon: 'clock' }),
       choice('Sudah bayar, belum aktif', 'Minta detail untuk memeriksa status', pending, 'paymentCheck', { icon: 'clock' }),
       choice('Pembayaran gagal', 'Periksa status sebelum mencoba lagi', failedPayment, 'paymentCheck', { icon: 'alert' }),
       choice('Punya kode aktivasi', 'Tebus lewat penanda paket di akun', activation, 'activation', { icon: 'key' }),
@@ -175,37 +194,50 @@ const deskContent = (() => {
       choice('Booking online', 'Siapkan dan uji tautan booking studio', booking, 'support', { icon: 'calendar' }),
     ] },
     follow: { title: 'Tindak lanjut dan masukan', description: 'Bantu pelanggan melanjutkan dari pesan terakhir.', items: [
-      choice('Belum ada kabar', 'Tanyakan apakah masih perlu bantuan', followup, 'followUp', { icon: 'clock' }),
+      choice('Belum ada kabar', 'Tanyakan apakah masih perlu bantuan', followup, 'done', { icon: 'clock' }),
       choice('Menyampaikan masukan', 'Minta contoh saat fitur itu dibutuhkan', feedback, 'feedback', { icon: 'chat' }),
       choice('Kendala sudah selesai', 'Tutup percakapan', close, 'done', { icon: 'check' }),
-      choice('Balasan terlambat', 'Lanjutkan dari pertanyaan terakhir', () => 'Maaf baru sempat membalas, Kak. Apakah pertanyaan yang tadi masih perlu dibantu?', 'followUp', { icon: 'chat' }),
+      choice('Balasan terlambat', 'Lanjutkan dari pertanyaan terakhir', () => 'Maaf baru sempat membalas, Kak. Apakah masih perlu bantuan?', 'done', { icon: 'chat' }),
     ] },
   };
 
   const nodes = {
-    pickPlan: { title: 'Paket mana yang diminati?', items: [...['Pro', 'Studio', 'Agensi'].map(planChoice), choice('Free', 'Jatah gratis dan cara mulai', () => planDetails('Free'), 'free'), choice('Masih membandingkan', 'Tanyakan kebutuhan', recommend, 'recommend')] },
-    recommend: { title: 'Bagaimana cara kerja pelanggan?', items: [planChoice('Pro'), planChoice('Studio'), planChoice('Agensi'), choice('Baru mau mencoba', 'Mulai dengan Free atau trial', trial, 'free'), choice('Belum tahu jumlah proyeknya', 'Beri waktu untuk melihat paket', () => `Boleh mulai dari Free dulu, Kak. Kalau nanti butuh kapasitas atau fitur tambahan, bandingkan paketnya di sini.\n\n${links.pricing}`, 'done')] },
-    purchase: (context) => ({ title: 'Apa langkah berikutnya?', items: [
-      ...(context.plan ? durations.map((months) => choice(months + ' bulan', 'Total standar ' + rupiah(plans[context.plan].prices[months]), () => pay(context.plan, months), 'paymentCheck')) : [choice('Pilih paket dan durasi', 'Lihat semua paket', catalog, 'pickPlan')]),
-      ...(context.plan === 'Agensi' ? [choice('Butuh lebih dari 5 orang', 'Cek harga dan aktivasi kursi tambahan', extraSeats, 'support')] : []),
-      choice('Butuh bantuan transfer', 'Konfirmasi total dan tujuan transfer', () => pay(context.plan), 'paymentCheck'),
-      choice('Mau pertimbangkan dulu', 'Tutup tanpa mendesak', () => `Silakan dipertimbangkan dulu, Kak. Kalau mau lihat lagi isi paketnya, ini link harganya.\n\n${links.pricing}`),
-    ] }),
-    free: { title: 'Bantu mulai dari Free', items: [
-      choice('Minta link daftar', 'Buka workspace dan lihat batas Free', () => planDetails('Free')),
-      choice('Tanya cara mulai trial', 'Uji coba Pro selama 7 hari', trial),
+    pickPlan: { title: 'Pilih paket pelanggan', items: [
+      ...['Pro', 'Studio', 'Agensi'].map(planChoice),
+      choice('Free', 'Kirim tautan untuk mulai tanpa biaya', () => `Silakan daftar atau masuk untuk mulai pakai Free, Kak.\n${links.workspace}`),
+      choice('Masih membandingkan', 'Tanyakan kebutuhan', recommend, 'recommend'),
+    ] },
+    recommend: { title: 'Pilih paket yang sesuai', items: [
+      ...['Pro', 'Studio', 'Agensi'].map((name) => choice(name, plans[name].description, () => planDetails(name), 'purchase', { plan: name })),
+      choice('Baru mau mencoba', 'Mulai uji coba Pro', trial),
+    ] },
+    purchase: ({ plan }) => ({
+      title: plan ? 'Pilih durasi ' + plan : 'Pilih paket untuk dibayar',
+      items: [
+        ...(plan ? durations.map((months) => choice(
+          months + ' bulan', 'Total standar ' + rupiah(plans[plan].prices[months]), () => planPayment(plan, months), 'paymentCheck', { icon: 'card' }
+        )) : ['Pro', 'Studio', 'Agensi'].map(planChoice)),
+        ...(plan === 'Agensi' ? [choice('Butuh lebih dari 5 orang', 'Periksa harga dan aktivasi kursi tambahan', extraSeats, 'specialPayment')] : []),
+        choice('Pelanggan punya harga khusus', 'Buka opsi transfer berdasarkan nominal yang disepakati', null, 'specialPayment', { icon: 'tag' }),
+      ],
+    }),
+    specialPayment: { title: 'Pembayaran dengan harga khusus', items: [
+      choice('Nominal sudah disepakati', 'Draf rekening untuk nominal dalam percakapan', transferDetails, 'paymentCheck', { icon: 'card' }),
+      choice('Perlu cek harga pelanggan lama', 'Minta email akun dan durasi', legacyText),
+      choice('Perlu cek perubahan paket', 'Minta paket saat ini dan paket tujuan', upgrade),
+      choice('Perlu cek kursi Agensi', 'Minta jumlah kursi tambahan dan durasi', extraSeats),
     ] },
     quota: { title: 'Tindak lanjut kuota tambahan', items: [
-      ...Object.keys(quota.packages).map((size) => choice('Tambah ' + size + ' proyek', rupiah(quota.packages[size]) + ' sekali bayar', () => quotaOrder(Number(size)), 'paymentCheck')),
+      ...Object.keys(quota.packages).map((size) => choice('Tambah ' + size + ' proyek', rupiah(quota.packages[size]) + ' sekali bayar', () => quotaPayment(size), 'paymentCheck', { icon: 'card' })),
+      choice('Pelanggan ingin bandingkan kuota', 'Kirim ringkasan +10 dan +30', quotaText, 'quota'),
       choice('Sudah bayar, kuota belum masuk', 'Cek status pembayaran dan sisa kuota', quotaStatus, 'support'),
       choice('Opsi tambah kuota tidak tampil', 'Bantu pesan via WhatsApp atau cari tempat menebus kode', () => 'Untuk sementara, pesan kuota lewat WhatsApp ini. Kalau kodenya sudah diterima, masuk sebagai pemilik studio, buka Paket Anda, masukkan kode, lalu pilih Aktifkan. Setelah berhasil, cek sisa kuota di menu yang sama.', 'support'),
     ] },
-    paymentCheck: { title: 'Tindak lanjut pembayaran', items: [
-      choice('Kirim detail rekening Mandiri', 'Setelah pesanan dan nominal disepakati', transferDetails, 'paymentCheck', { icon: 'card' }),
-      choice('Status masih menunggu', 'Minta detail transaksi', pending, 'support'),
-      choice('Dana masuk di mutasi Mandiri', 'Konfirmasi dan siapkan kode yang sesuai', confirmed, 'activation'),
-      choice('Pembayaran gagal', 'Cek status dan saldo terlebih dahulu', failedPayment),
-      choice('Kode siap dikirim', 'Kirim kode terpisah, lalu salin cara menebusnya', activation, 'activation'),
+    paymentCheck: { title: 'Tindak lanjut setelah transfer', items: [
+      choice('Dana masuk, kode sudah siap', 'Konfirmasi dan kirim kode dalam satu pesan', activationDraft, 'activation', { icon: 'key' }),
+      choice('Dana masuk, kode belum siap', 'Kirim konfirmasi jika pelanggan menunggu', confirmed, 'paymentCheck'),
+      choice('Perlu cek bukti transfer', 'Minta email akun dan bukti atau referensi', pending, 'paymentCheck'),
+      choice('Pembayaran gagal', 'Cek status dan saldo terlebih dahulu', failedPayment, 'paymentCheck'),
     ] },
     activation: { title: 'Lanjutkan pengecekan kode', items: [
       choice('Kirim cara menebus kode', 'Buka Paket Anda dan pilih Aktifkan', activation),
@@ -229,19 +261,10 @@ const deskContent = (() => {
       choice('Mau pakai hasil pilihan', 'Buka Select dari workspace', selectIntro, 'select'),
     ] },
     support: { title: 'Setelah pelanggan memberikan detail', items: [
-      choice('Detail sudah diterima', 'Beri tahu bahwa pengecekan sedang berjalan', supportWait, 'resolution'),
-      choice('Masih perlu detail', 'Tanyakan perangkat dan langkah', evidence, 'resolution'),
-      choice('Sudah ada hasil pengecekan', 'Pilih tindak lanjut yang sesuai', null, 'resolution'),
-    ] },
-    resolution: { title: 'Hasil pengecekan', items: [
+      choice('Masih perlu detail', 'Minta detail perangkat dan langkah', evidence, 'support'),
+      choice('Sedang dicek', 'Beri tahu pelanggan bahwa detail sudah diterima', supportWait, 'support'),
       choice('Pelanggan bisa coba ulang', 'Minta verifikasi dari sisi pelanggan', supportFixed),
-      choice('Masih ditelusuri', 'Tindak lanjut tanpa menjanjikan waktu perbaikan', supportWait),
       choice('Sudah selesai', 'Tutup percakapan', close),
-    ] },
-    followUp: { title: 'Tanggapan pelanggan', items: [
-      choice('Minta lihat paket', 'Kirim rincian paket', catalog, 'pickPlan'),
-      choice('Butuh waktu', 'Beri ruang, lalu tutup untuk sementara', () => 'Boleh, Kak. Silakan dipertimbangkan dulu. Kalau nanti perlu bantuan, balas saja chat ini.'),
-      choice('Ada kendala', 'Minta detail sebelum cek', evidence, 'support'),
     ] },
     feedback: { title: 'Setelah menerima masukan', items: [
       choice('Contohnya sudah jelas', 'Konfirmasi bahwa masukan dicatat', feedbackClose),
@@ -252,7 +275,8 @@ const deskContent = (() => {
 
   const template = (category, title, hint, reply, icon) => ({ category, title, hint, reply, icon });
   const templates = [
-    template('Langganan', 'Katalog paket', 'Free, Pro, Studio, dan Agensi', catalog, 'layers'),
+    template('Langganan', 'Katalog paket ringkas', 'Total harga dan kapasitas utama tiap paket', shortCatalog, 'layers'),
+    template('Langganan', 'Katalog paket lengkap', 'Rincian fitur, jatah, dan harga tiap paket', catalog, 'layers'),
     ...Object.keys(plans).map((name) => template('Langganan', 'Rincian paket ' + name, plans[name].description, () => planDetails(name), 'layers')),
     template('Langganan', 'Coba Pro 7 hari', 'Cara mulai trial dari workspace', trial, 'clock'),
     template('Langganan', 'Rekomendasi paket', 'Tanya jumlah proyek, foto per galeri, dan ukuran tim', recommend, 'users'),
@@ -263,7 +287,7 @@ const deskContent = (() => {
     template('Langganan', 'Cara hitung jatah', 'Jatah proyek, galeri, dan dokumen', quotaUsage, 'help'),
     template('Langganan', 'Kuota tambahan belum masuk', 'Cara cek sisa kuota dan status pembayaran', quotaStatus, 'clock'),
     template('Langganan', 'Masa aktif habis', 'Perpanjangan dan akses data lama', expired, 'clock'),
-    template('Pembayaran', 'Cara transfer Mandiri', 'Konfirmasi pesanan dan total sebelum mengirim rekening', () => pay(), 'card'),
+    template('Pembayaran', 'Paket atau durasi belum dipilih', 'Tanyakan keduanya dalam satu pesan', paymentInfo, 'card'),
     template('Pembayaran', 'Detail rekening Mandiri', 'Nomor rekening dan nama penerima untuk pesanan yang sudah dikonfirmasi', transferDetails, 'card'),
     template('Pembayaran', 'Cek transfer Mandiri', 'Minta nominal, waktu, dan referensi transfer', pending, 'clock'),
     template('Pembayaran', 'Transfer sudah masuk', 'Konfirmasi setelah dana terlihat di mutasi', confirmed, 'check'),
@@ -287,5 +311,5 @@ const deskContent = (() => {
     template('Dukungan', 'Tutup percakapan', 'Saat pelanggan sudah terbantu', close, 'check'),
   ];
 
-  return { choices, nodes, templates, catalog, quotaText };
+  return { choices, nodes, templates, shortCatalog, quotaText, planPayment, quotaPayment, activationPlaceholder };
 })();

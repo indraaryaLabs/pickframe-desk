@@ -148,18 +148,21 @@ function undo() {
 function withSignature(text) {
   return preferences.signature && preferences.adminName ? text + '\n\n' + preferences.adminName : text;
 }
+function writeDraft(title, reply) {
+  const text = withSignature(reply);
+  const entry = { title, text };
+  state.history = [...state.history, entry];
+  state.currentEntry = entry;
+  state.draft = text;
+  state.draftSource = title;
+}
 function applyChoice(index) {
   const item = getNode(state.current)?.items[index];
   if (!item) return;
   remember();
   if (item.plan) state.plan = item.plan;
   if (item.reply) {
-    const text = withSignature(item.reply());
-    const entry = { title: item.label, text };
-    state.history = [...state.history, entry];
-    state.currentEntry = entry;
-    state.draft = text;
-    state.draftSource = item.label;
+    writeDraft(item.label, item.reply());
   } else {
     state.currentEntry = null;
     state.draft = '';
@@ -173,12 +176,17 @@ function applyTemplate(index) {
   const template = deskContent.templates[index];
   if (!template) return;
   remember();
-  const text = withSignature(template.reply());
-  const entry = { title: template.title, text };
-  state.history = [...state.history, entry];
-  state.currentEntry = entry;
-  state.draft = text;
-  state.draftSource = template.title;
+  writeDraft(template.title, template.reply());
+  openRoute('percakapan');
+  requestAnimationFrame(() => document.querySelector('#draft')?.focus());
+}
+function preparePayment(title, reply, plan = '') {
+  if (!reply) return;
+  remember();
+  state.category = 'billing';
+  state.current = 'paymentCheck';
+  state.plan = plan;
+  writeDraft(title, reply);
   openRoute('percakapan');
   requestAnimationFrame(() => document.querySelector('#draft')?.focus());
 }
@@ -187,6 +195,10 @@ function focusHeading(id) {
 }
 async function copyText(text, message = 'Balasan disalin.') {
   if (!text.trim()) return;
+  if (text.includes(deskContent.activationPlaceholder)) {
+    notify('Ganti [TEMPEL KODE] dengan kode PickFrame sebelum menyalin.', 'alert');
+    return;
+  }
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -217,6 +229,7 @@ function historyRow(entry, index) {
 function conversation() {
   const node = getNode(state.current);
   const hasDraft = Boolean(state.draft.trim());
+  const missingCode = state.draft.includes(deskContent.activationPlaceholder);
   const count = state.history.length;
   return `${heading('Percakapan pelanggan', 'Pilih situasinya, sesuaikan balasan, lalu salin ke WhatsApp.', '<a href="#alur" class="button">' + icon('tree') + 'Lihat peta alur</a>')}
     <div class="workbench">
@@ -225,7 +238,7 @@ function conversation() {
           <div class="hero-content">
             <div class="hero-label">${icon('card', 17)} Langganan PickFrame</div>
             <h2 id="desk-title">Transfer Mandiri sementara.</h2>
-            <p>Konfirmasi di WhatsApp. Kirim kode aktivasi setelah dana masuk.</p>
+            <p>Pilih paket dan durasi untuk menyiapkan satu balasan pembayaran.</p>
             <button class="hero-action" type="button" data-category="billing">Siapkan balasan pembayaran ${icon('chevron', 15)}</button>
           </div>
           <div class="hero-motif" aria-hidden="true"><i></i><i></i><i></i><span class="focus-box"></span></div>
@@ -259,8 +272,8 @@ function conversation() {
             <textarea id="draft" aria-labelledby="draft-title" spellcheck="true" placeholder="Pilih situasi pelanggan atau tulis balasan di sini.">${html(state.draft)}</textarea>
             <div class="draft-meta"><span>Dapat diedit</span><output id="counter">${product.number(state.draft.length)} karakter</output></div>
           </div>
-          <button class="button primary copy-main" id="copy-draft" data-action="copy-draft" type="button" ${hasDraft ? '' : 'disabled'}>${icon('copy')} Salin balasan</button>
-          <p class="compose-note">${icon('monitor', 15)} Draf tetap di halaman ini. Pesan dikirim dari WhatsApp.</p>
+          <button class="button primary copy-main" id="copy-draft" data-action="copy-draft" type="button" ${hasDraft && !missingCode ? '' : 'disabled'}>${icon('copy')} Salin balasan</button>
+          <p class="compose-note" id="draft-code-note" ${missingCode ? '' : 'hidden'}>${icon('key', 15)} Ganti [TEMPEL KODE] dengan kode asli sebelum menyalin.</p>
         </section>
         <section class="panel history section-enter" aria-labelledby="history-title">
           <header class="panel-header"><div class="panel-title"><span class="panel-icon">${icon('clock', 18)}</span><h2 id="history-title">Riwayat sesi</h2></div><span class="history-count">${count} balasan</span></header>
@@ -310,14 +323,14 @@ function templatesView() {
 function planView() {
   const { plans, durations, number, rupiah, links, quota, agencySeats, trialDays, legacy } = product;
   const headers = ['Proyek / bulan', 'Galeri / bulan', 'Dokumen terbit / bulan', 'Foto / galeri', 'Orang, termasuk pemilik'];
-  return `${heading('Paket & harga', 'Harga total sesuai durasi. Jatah dihitung per bulan.', external('Halaman harga resmi', links.pricing, 'button'))}
+  return `${heading('Paket & harga', 'Harga standar sesuai durasi. Jatah dihitung per bulan.', external('Halaman harga resmi', links.pricing, 'button'))}
     <div class="plan-toolbar"><div class="filter-row" aria-label="Durasi langganan">${durations.map((duration) => `<button type="button" class="filter ${state.duration === duration ? 'selected' : ''}" data-duration="${duration}" aria-pressed="${state.duration === duration}">${duration} bulan</button>`).join('')}</div><div class="toolbar-actions">${button('Kuota tambahan', 'scroll-quota', 'plus', 'small')}${button('Salin katalog', 'copy-catalog', 'copy', 'small')}</div></div>
     <div class="plan-grid">${Object.entries(plans).map(([name, plan]) => `<article class="panel plan-card ${name === 'Pro' ? 'plan-pro' : ''}">
       <h2>${name}</h2><p>${plan.description}</p>
       <div class="plan-price"><strong>${plan.prices ? rupiah(plan.prices[state.duration]) : 'Gratis'}</strong><span>${plan.prices ? 'Total untuk ' + state.duration + ' bulan' : 'Tanpa biaya langganan'}</span></div>
       <dl>${plan.limits.map((limit, index) => `<div><dt>${name === 'Free' && index === 2 ? 'Invoice / bulan' : headers[index]}</dt><dd>${number(limit)}</dd></div>`).join('')}</dl>
       <div class="plan-highlight">${plan.features.map((feature) => '<p>' + html(feature) + '</p>').join('')}${name === 'Agensi' ? `<p>Bisa ditambah hingga ${agencySeats.max} orang. Tambahan per orang untuk ${state.duration} bulan ${rupiah(agencySeats.prices[state.duration])}. Konfirmasi aktivasi sebelum transfer.</p>` : ''}</div>
-      ${name === 'Free' ? external('Buka workspace', links.workspace, 'button') : external('Pesan via WhatsApp', links.whatsapp + '?text=' + encodeURIComponent('Halo, saya ingin langganan PickFrame ' + name + ' selama ' + state.duration + ' bulan.'), 'button')}
+      ${name === 'Free' ? external('Buka workspace', links.workspace, 'button') : `<button class="button" type="button" data-pay-plan="${name}">${icon('card', 15)} Buat draf transfer</button>`}
     </article>`).join('')}</div>
     <section class="panel quota-panel section-enter" id="kuota-tambahan" aria-labelledby="quota-title">
       <div>
@@ -327,6 +340,7 @@ function planView() {
       </div>
       <div class="quota-options">${Object.entries(quota.packages).map(([size, amount]) => `<article>
         <h3>+${size} proyek</h3><strong>${rupiah(amount)}</strong><span>+${size} galeri · +${number(size * quota.documents)} dokumen</span>
+        <button class="button small" type="button" data-pay-quota="${size}">${icon('card', 15)} Buat draf +${size}</button>
       </article>`).join('')}</div>
     </section>
     <div class="plan-notes">
@@ -418,7 +432,7 @@ const actions = {
   'copy-draft': () => copyText(state.draft),
   'copy-all': () => copyText(state.history.map((entry) => entry === state.currentEntry ? state.draft : entry.text).filter((reply) => reply.trim()).join('\n\n────────\n\n'), 'Semua balasan disalin.'),
   'map-open': () => { changeCategory(state.mapCategory); openRoute('percakapan'); },
-  'copy-catalog': () => copyText(withSignature(deskContent.catalog()), 'Katalog lengkap disalin.'),
+  'copy-catalog': () => copyText(withSignature(deskContent.shortCatalog()), 'Katalog ringkas disalin.'),
   'copy-quota': () => copyText(withSignature(deskContent.quotaText()), 'Cara beli kuota disalin.'),
   'scroll-quota': () => {
     document.querySelector('#kuota-tambahan')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -432,6 +446,8 @@ main.addEventListener('click', (event) => {
   if (data.action) actions[data.action]?.();
   else if (data.category) changeCategory(data.category);
   else if (data.choice !== undefined) applyChoice(Number(data.choice));
+  else if (data.payPlan) preparePayment(data.payPlan + ' · ' + state.duration + ' bulan', deskContent.planPayment(data.payPlan, state.duration), data.payPlan);
+  else if (data.payQuota) preparePayment('Kuota +' + data.payQuota, deskContent.quotaPayment(data.payQuota));
   else if (data.map) {
     state.mapCategory = data.map;
     render(true);
@@ -463,7 +479,9 @@ main.addEventListener('input', (event) => {
       if (preview) preview.textContent = state.draft;
     }
     document.querySelector('#counter').textContent = product.number(state.draft.length) + ' karakter';
-    document.querySelector('#copy-draft').disabled = !state.draft.trim();
+    const missingCode = state.draft.includes(deskContent.activationPlaceholder);
+    document.querySelector('#draft-code-note').hidden = !missingCode;
+    document.querySelector('#copy-draft').disabled = !state.draft.trim() || missingCode;
   } else if (event.target.id === 'template-search') {
     state.query = event.target.value;
     document.querySelector('#template-grid').innerHTML = templateList();

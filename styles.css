@@ -362,7 +362,7 @@ main { max-width: 1600px; margin: 0 auto; padding: 32px clamp(18px, 3vw, 46px) 5
 .plan-card dt { color: var(--muted); }
 .plan-card dd { margin: 0; font-weight: 650; }
 .plan-card .plan-highlight { border-top: 1px solid var(--line); margin: 0 0 13px; padding-top: 9px; }
-.plan-card a { margin-top: auto; }
+.plan-card > .button { margin-top: auto; }
 .plan-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 13px; }
 .note-card h2 { margin-top: 7px; }
 .quota-panel { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px; margin-top: 13px; scroll-margin-top: 83px; }
@@ -373,6 +373,7 @@ main { max-width: 1600px; margin: 0 auto; padding: 32px clamp(18px, 3vw, 46px) 5
 .quota-options h3 { margin: 0; color: var(--green); font-size: 14px; }
 .quota-options strong { color: var(--text); font-size: 22px; letter-spacing: -.03em; }
 .quota-options span { color: var(--muted); font-size: 12px; }
+.quota-options .button { margin-top: 8px; }
 
 .settings-panel { max-width: 620px; }
 .settings-fields { display: grid; gap: 7px; padding: 0 16px 13px; }
@@ -452,7 +453,7 @@ dialog::backdrop { background: #11191494; }
 @media (max-width: 395px) {
   .template-grid { grid-template-columns: minmax(0, 1fr); }
   .plan-card, .template-card { padding: 12px; }
-  .plan-card a { font-size: 12px; padding-inline: 6px; }
+  .plan-card > .button { font-size: 12px; padding-inline: 6px; }
   .plan-grid { gap: 7px; }
   .plan-toolbar { flex-wrap: wrap; }
   .breadcrumb { font-size: 12px; gap: 5px; }
