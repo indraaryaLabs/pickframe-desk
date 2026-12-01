@@ -54,23 +54,6 @@ const categories = {
   help: { title: 'Bantuan produk', subtitle: 'Galeri, Select, dan akun', icon: 'help' },
   follow: { title: 'Tindak lanjut', subtitle: 'Follow-up dan masukan', icon: 'clock' },
 };
-const storageKey = 'pickframeDeskSettings';
-const defaults = { adminName: 'Tim PickFrame', theme: 'light', signature: false };
-const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-function loadSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-    return {
-      adminName: typeof saved.adminName === 'string' ? saved.adminName : defaults.adminName,
-      theme: ['light', 'dark', 'system'].includes(saved.theme) ? saved.theme : defaults.theme,
-      signature: saved.signature === true,
-    };
-  } catch {
-    return { ...defaults };
-  }
-}
-let preferences = loadSettings();
-
 const state = {
   route: '',
   category: 'packages',
@@ -91,12 +74,19 @@ const toast = document.querySelector('#toast');
 const confirmReset = document.querySelector('#confirm-reset');
 let toastTimer;
 
-function setTheme() {
-  const dark = preferences.theme === 'system' ? systemTheme.matches : preferences.theme === 'dark';
+function nextTheme() {
+  return themeCycle[(themeCycle.indexOf(preferences.theme) + 1) % themeCycle.length];
+}
+function setTheme(animate = false) {
+  applyResolvedTheme();
+  const choice = themeOptions[preferences.theme];
+  const label = `Tema ${choice.label.toLowerCase()}. Klik untuk ${themeOptions[nextTheme()].action}.`;
   const button = document.querySelector('#theme');
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  button.innerHTML = icon(dark ? 'sun' : 'moon') + (dark ? 'Tema terang' : 'Tema gelap');
-  button.setAttribute('aria-label', dark ? 'Gunakan tema terang' : 'Gunakan tema gelap');
+  button.innerHTML = `<span class="theme-glyph${animate ? ' theme-glyph-enter' : ''}">${icon(choice.icon)}</span>`;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  const select = document.querySelector('#theme-choice');
+  if (select) select.value = preferences.theme;
 }
 function saveSettings() {
   try {
@@ -353,7 +343,7 @@ function settingsView() {
         <input name="adminName" id="admin-name" maxlength="60" value="${html(preferences.adminName)}">
         <label class="setting-check"><input type="checkbox" name="signature" ${preferences.signature ? 'checked' : ''}>Tambahkan nama di akhir balasan baru</label>
         <label for="theme-choice">Tema</label>
-        <select name="theme" id="theme-choice">${[['light', 'Terang'], ['dark', 'Gelap'], ['system', 'Ikuti perangkat']].map(([key, label]) => `<option value="${key}" ${preferences.theme === key ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <select name="theme" id="theme-choice">${Object.entries(themeOptions).map(([key, option]) => `<option value="${key}" ${preferences.theme === key ? 'selected' : ''}>${option.label}</option>`).join('')}</select>
         <p class="compose-note">${icon('monitor', 16)} Preferensi tersimpan di browser ini.</p>
       </div>
       <footer class="panel-foot settings-actions"><button type="submit" class="button primary">${icon('check')} Simpan pengaturan</button></footer>
@@ -403,16 +393,23 @@ document.querySelector('#quick-links').innerHTML = external('Buka PickFrame', pr
 document.querySelector('#new-chat').innerHTML = icon('plus') + '<span>Percakapan baru</span>';
 document.querySelector('#new-chat').addEventListener('click', askReset);
 document.querySelector('#theme').addEventListener('click', () => {
-  preferences.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  setTheme();
-  saveSettings();
-  const select = document.querySelector('#theme-choice');
-  if (select) select.value = preferences.theme;
+  preferences.theme = nextTheme();
+  setTheme(true);
+  const saved = saveSettings();
+  notify(`Tema ${themeOptions[preferences.theme].label.toLowerCase()}${saved ? '.' : ' untuk sesi ini.'}`, saved ? 'check' : 'alert');
 });
 confirmReset.addEventListener('close', () => {
   if (confirmReset.returnValue === 'reset') clearConversation();
 });
-systemTheme.addEventListener('change', setTheme);
+systemTheme?.addEventListener?.('change', () => {
+  if (preferences.theme === 'system') applyResolvedTheme();
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === storageKey || event.key === null) {
+    preferences = loadSettings();
+    setTheme();
+  }
+});
 
 const actions = {
   undo,
@@ -476,8 +473,10 @@ main.addEventListener('submit', (event) => {
   if (event.target.id !== 'settings-form') return;
   event.preventDefault();
   const values = new FormData(event.target);
-  preferences = { adminName: values.get('adminName').trim() || defaults.adminName, theme: values.get('theme'), signature: values.has('signature') };
-  setTheme();
+  const theme = values.get('theme');
+  const themeChanged = themeCycle.includes(theme) && theme !== preferences.theme;
+  preferences = { adminName: values.get('adminName').trim() || defaults.adminName, theme: themeChanged ? theme : preferences.theme, signature: values.has('signature') };
+  setTheme(themeChanged);
   const saved = saveSettings();
   notify(saved ? 'Pengaturan disimpan.' : 'Pengaturan berlaku untuk sesi ini.', saved ? 'check' : 'alert');
 });
