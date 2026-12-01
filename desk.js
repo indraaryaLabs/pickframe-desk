@@ -170,6 +170,10 @@ function applyChoice(index) {
     state.currentEntry = entry;
     state.draft = text;
     state.draftSource = item.label;
+  } else {
+    state.currentEntry = null;
+    state.draft = '';
+    state.draftSource = '';
   }
   state.current = item.next;
   render(true);
@@ -314,15 +318,16 @@ function templatesView() {
     </div><div class="template-grid" id="template-grid">${templateList()}</div>`;
 }
 function planView() {
-  const { plans, durations, number, rupiah, links, quota } = product;
-  const headers = ['Proyek / bulan', 'Galeri / bulan', 'Dokumen / bulan', 'Foto / galeri', 'Orang termasuk'];
-  return `${heading('Paket & harga', 'Rujukan untuk menjawab pertanyaan pelanggan.', external('Halaman harga resmi', links.pricing, 'button'))}
+  const { plans, durations, number, rupiah, links, quota, agencySeats, trialDays, legacy } = product;
+  const headers = ['Proyek / bulan', 'Galeri / bulan', 'Dokumen terbit / bulan', 'Foto / galeri', 'Orang, termasuk pemilik'];
+  return `${heading('Paket & harga', 'Harga total sesuai durasi. Jatah dihitung per bulan.', external('Halaman harga resmi', links.pricing, 'button'))}
     <div class="plan-toolbar"><div class="filter-row" aria-label="Durasi langganan">${durations.map((duration) => `<button type="button" class="filter ${state.duration === duration ? 'selected' : ''}" data-duration="${duration}" aria-pressed="${state.duration === duration}">${duration} bulan</button>`).join('')}</div><div class="toolbar-actions">${button('Kuota tambahan', 'scroll-quota', 'plus', 'small')}${button('Salin katalog', 'copy-catalog', 'copy', 'small')}</div></div>
     <div class="plan-grid">${Object.entries(plans).map(([name, plan]) => `<article class="panel plan-card ${name === 'Pro' ? 'plan-pro' : ''}">
       <h2>${name}</h2><p>${plan.description}</p>
-      <div class="plan-price"><strong>${plan.prices ? rupiah(plan.prices[state.duration]) : 'Gratis'}</strong><span>${plan.prices ? '/ ' + state.duration + ' bulan' : 'Tanpa batas waktu'}</span></div>
+      <div class="plan-price"><strong>${plan.prices ? rupiah(plan.prices[state.duration]) : 'Gratis'}</strong><span>${plan.prices ? 'Total untuk ' + state.duration + ' bulan' : 'Tanpa biaya langganan'}</span></div>
       <dl>${plan.limits.map((limit, index) => `<div><dt>${name === 'Free' && index === 2 ? 'Invoice / bulan' : headers[index]}</dt><dd>${number(limit)}</dd></div>`).join('')}</dl>
-      <p class="plan-highlight">${plan.highlight}</p>${name === 'Free' ? external('Buka workspace', links.workspace, 'button') : external('Pesan via WhatsApp', links.whatsapp + '?text=' + encodeURIComponent('Halo, saya ingin langganan PickFrame ' + name + ' selama ' + state.duration + ' bulan.'), 'button')}
+      <div class="plan-highlight">${plan.features.map((feature) => '<p>' + html(feature) + '</p>').join('')}${name === 'Agensi' ? `<p>Bisa ditambah hingga ${agencySeats.max} orang. Tambahan per orang untuk ${state.duration} bulan ${rupiah(agencySeats.prices[state.duration])}. Konfirmasi aktivasi sebelum transfer.</p>` : ''}</div>
+      ${name === 'Free' ? external('Buka workspace', links.workspace, 'button') : external('Pesan via WhatsApp', links.whatsapp + '?text=' + encodeURIComponent('Halo, saya ingin langganan PickFrame ' + name + ' selama ' + state.duration + ' bulan.'), 'button')}
     </article>`).join('')}</div>
     <section class="panel quota-panel section-enter" id="kuota-tambahan" aria-labelledby="quota-title">
       <div>
@@ -335,8 +340,8 @@ function planView() {
       </article>`).join('')}</div>
     </section>
     <div class="plan-notes">
-      <section class="panel note-card"><span class="panel-icon">${icon('clock')}</span><h2>Uji coba Pro 7 hari</h2><p>Satu kali per studio. Mulai dari workspace dan kembali ke Free setelah trial berakhir.</p></section>
-      <section class="panel note-card"><span class="panel-icon">${icon('tag')}</span><h2>Harga pelanggan lama</h2><p>Harga lama berlaku saat akun yang memenuhi syarat memperpanjang paket yang sama hingga 30 November 2027. Cek status akun sebelum mengirim nominal transfer.</p></section>
+      <section class="panel note-card"><span class="panel-icon">${icon('clock')}</span><h2>Uji coba Pro ${trialDays} hari</h2><p>Satu kali per studio yang memenuhi syarat. Mulai dari Paket Anda, lalu kembali ke Free setelah habis tanpa tagihan otomatis.</p></section>
+      <section class="panel note-card"><span class="panel-icon">${icon('tag')}</span><h2>Harga pelanggan lama</h2><p>Untuk akun yang berlangganan sebelum ${legacy.eligibleBefore} dan memperpanjang paket yang sama hingga ${legacy.until}. Cek kelayakan akun sebelum mengirim nominal transfer.</p></section>
     </div>`;
 }
 function settingsView() {
@@ -416,7 +421,7 @@ const actions = {
   'copy-draft': () => copyText(state.draft),
   'copy-all': () => copyText(state.history.map((entry) => entry === state.currentEntry ? state.draft : entry.text).filter((reply) => reply.trim()).join('\n\n────────\n\n'), 'Semua balasan disalin.'),
   'map-open': () => { changeCategory(state.mapCategory); openRoute('percakapan'); },
-  'copy-catalog': () => copyText(withSignature(deskContent.templates[0].reply()), 'Katalog disalin.'),
+  'copy-catalog': () => copyText(withSignature(deskContent.catalog()), 'Katalog lengkap disalin.'),
   'copy-quota': () => copyText(withSignature(deskContent.quotaText()), 'Cara beli kuota disalin.'),
   'scroll-quota': () => {
     document.querySelector('#kuota-tambahan')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
